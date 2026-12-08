@@ -56,6 +56,10 @@ export function playClick() {
   playTone(540, 0.06, 'triangle', 0.08, 0, 680);
 }
 
+export function playTick() {
+  playTone(760, 0.045, 'sine', 0.06, 0, 700);
+}
+
 export function playCorrect() {
   playTone(523.25, 0.12, 'triangle', 0.13, 0);
   playTone(659.25, 0.12, 'triangle', 0.13, 0.09);

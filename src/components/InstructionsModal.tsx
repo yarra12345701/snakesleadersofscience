@@ -62,7 +62,7 @@ export const InstructionsModal: React.FC<InstructionsModalProps> = ({ isOpen, on
               <span>2. Answer to Unlock Dice</span>
             </div>
             <p className="mt-1.5 text-sm text-slate-600 leading-relaxed">
-              On your turn, answer a multiple-choice science question first. A correct answer unlocks the 3D dice! A wrong answer shows the explanation and ends your turn.
+              On your turn, answer a science question before the chosen timer (10–35 seconds) runs out. A correct answer earns +10 points and unlocks the 3D dice! A wrong answer or timeout ends your turn.
             </p>
           </div>
 

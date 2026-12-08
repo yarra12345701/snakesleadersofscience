@@ -1,24 +1,29 @@
 import React from 'react';
-import { ArrowLeft, CheckCircle2, Play, Shuffle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Play, Shuffle } from 'lucide-react';
 import { GRADE_INFO } from '../data/scienceQuestions';
-import { DifficultySetting, GradeLevel, Player } from '../types/game';
+import { DifficultySetting, GradeLevel, Player, TimerSeconds } from '../types/game';
 import { playClick } from '../utils/sound';
 import { CartoonCharacter } from './CartoonCharacter';
 
 interface DifficultySelectorProps {
   difficulty: DifficultySetting;
+  timerSeconds: TimerSeconds;
   players: Player[];
   onSelectDifficulty: (diff: DifficultySetting) => void;
+  onSelectTimer: (seconds: TimerSeconds) => void;
   onStartGame: () => void;
   onBack: () => void;
 }
 
 const GRADES: GradeLevel[] = [1, 2, 3, 4, 5, 6];
+const TIMER_OPTIONS: TimerSeconds[] = [10, 15, 20, 25, 30, 35];
 
 export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
   difficulty,
+  timerSeconds,
   players,
   onSelectDifficulty,
+  onSelectTimer,
   onStartGame,
   onBack,
 }) => {
@@ -27,13 +32,13 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-sky-700">
-            Step 2 of 2 · Science Level
+            Step 2 of 2 · Science Level &amp; Timer
           </p>
           <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-            Select Question Difficulty
+            Select Question Difficulty &amp; Timer
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            All four players answer science questions from the chosen school grade, or pick Random Level to mix Grades 1–6.
+            Choose a school grade (or Random Level) and pick how many seconds players have to answer each question.
           </p>
         </div>
 
@@ -130,8 +135,58 @@ export const DifficultySelector: React.FC<DifficultySelectorProps> = ({
         </button>
       </div>
 
+      {/* Answer Timer Selection */}
+      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-100 text-sky-700">
+              <Clock className="h-4 w-4" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                Question Answer Timer
+              </h2>
+              <p className="text-xs text-slate-500">
+                Pick the time limit each player has to answer a science question.
+              </p>
+            </div>
+          </div>
+          <span className="font-mono text-xs font-bold text-sky-700 tabular-nums">
+            Selected: {timerSeconds} seconds
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+          {TIMER_OPTIONS.map((sec) => {
+            const active = timerSeconds === sec;
+            return (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => {
+                  playClick();
+                  onSelectTimer(sec);
+                }}
+                className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-3 py-2 text-center transition-all cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'border-sky-600 bg-sky-50 text-sky-900 ring-2 ring-sky-600/20 shadow-xs'
+                    : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-white'
+                }`}
+              >
+                <span className="font-mono text-base font-extrabold tabular-nums">
+                  {sec}s
+                </span>
+                <span className="text-[11px] font-medium text-slate-500">
+                  {sec} seconds
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Team Lineup + Start Game CTA */}
-      <div className="mt-8 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row">
+      <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 sm:flex-row">
         <div className="flex flex-wrap items-center gap-4">
           {players.map((p) => (
             <div key={p.id} className="flex items-center gap-2">

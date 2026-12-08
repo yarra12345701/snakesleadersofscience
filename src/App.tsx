@@ -29,6 +29,7 @@ import {
   GradeLevel,
   Player,
   ScienceQuestion,
+  TimerSeconds,
   TurnPhase,
 } from './types/game';
 import {
@@ -38,6 +39,7 @@ import {
   playHop,
   playLadderClimb,
   playSnakeSlide,
+  playTick,
   playVictory,
   playWrong,
   setSoundMuted,
@@ -47,12 +49,15 @@ export function App() {
   const [screen, setScreen] = useState<GameScreen>('welcome');
   const [players, setPlayers] = useState<Player[]>(INITIAL_PLAYERS);
   const [difficulty, setDifficulty] = useState<DifficultySetting>(3);
+  const [timerSeconds, setTimerSeconds] = useState<TimerSeconds>(20);
   const [soundOn, setSoundOn] = useState(true);
   const [showInstructions, setShowInstructions] = useState(false);
 
   // Active game state
   const [currentTurnIdx, setCurrentTurnIdx] = useState(0);
   const [turnPhase, setTurnPhase] = useState<TurnPhase>('answering');
+  const [timeLeft, setTimeLeft] = useState<number>(20);
+  const [isTimedOut, setIsTimedOut] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState<ScienceQuestion>(
     SCIENCE_QUESTIONS[0]
   );
@@ -113,6 +118,48 @@ export function App() {
     return picked;
   }, []);
 
+  // Question answer countdown timer
+  useEffect(() => {
+    if (screen !== 'playing' || turnPhase !== 'answering' || isPaused) return;
+
+    const intervalId = window.setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(intervalId);
+          return 0;
+        }
+        const next = prev - 1;
+        if (next <= 5 && next > 0) {
+          playTick();
+        }
+        return next;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(intervalId);
+  }, [screen, turnPhase, isPaused]);
+
+  // Handle timeout when countdown reaches 0
+  useEffect(() => {
+    if (
+      screen === 'playing' &&
+      turnPhase === 'answering' &&
+      timeLeft === 0 &&
+      !isTimedOut
+    ) {
+      playWrong();
+      setIsTimedOut(true);
+      setTurnPhase('answered_wrong');
+      setPlayers((prev) =>
+        prev.map((p, idx) =>
+          idx === currentTurnIdx
+            ? { ...p, wrongCount: p.wrongCount + 1 }
+            : p
+        )
+      );
+    }
+  }, [screen, turnPhase, timeLeft, isTimedOut, currentTurnIdx]);
+
   const startFreshMatch = useCallback(
     (diffToUse: DifficultySetting) => {
       clearAllTimers();
@@ -128,6 +175,8 @@ export function App() {
       );
       setCurrentTurnIdx(0);
       setTurnPhase('answering');
+      setTimeLeft(timerSeconds);
+      setIsTimedOut(false);
       setSelectedOption(null);
       setDiceValue(null);
       setBoardEvent(null);
@@ -136,7 +185,7 @@ export function App() {
       setCurrentQuestion(drawNextQuestion(diffToUse));
       setScreen('playing');
     },
-    [clearAllTimers, drawNextQuestion]
+    [clearAllTimers, drawNextQuestion, timerSeconds]
   );
 
   const advanceTurn = useCallback(
@@ -145,16 +194,19 @@ export function App() {
         nextPlayerIdx !== undefined ? nextPlayerIdx : (prev + 1) % 4
       );
       setTurnPhase('answering');
+      setTimeLeft(timerSeconds);
+      setIsTimedOut(false);
       setSelectedOption(null);
       setBoardEvent(null);
       setCurrentQuestion(drawNextQuestion(difficulty));
     },
-    [difficulty, drawNextQuestion]
+    [difficulty, drawNextQuestion, timerSeconds]
   );
 
   const handleSelectAnswer = (optionIdx: number) => {
     if (turnPhase !== 'answering' || isPaused) return;
     setSelectedOption(optionIdx);
+    setIsTimedOut(false);
     const isCorrect = optionIdx === currentQuestion.correctIndex;
 
     setPlayers((prev) =>
@@ -384,7 +436,7 @@ export function App() {
               </button>
             ) : (
               <span className="hidden md:inline-block text-xs font-semibold text-slate-500 whitespace-nowrap">
-                {difficultyLabel}
+                {difficultyLabel} · {timerSeconds}s Timer
               </span>
             )}
           </div>
@@ -504,8 +556,10 @@ export function App() {
         {screen === 'difficulty' && (
           <DifficultySelector
             difficulty={difficulty}
+            timerSeconds={timerSeconds}
             players={players}
             onSelectDifficulty={setDifficulty}
+            onSelectTimer={setTimerSeconds}
             onBack={() => setScreen('customize')}
             onStartGame={() => startFreshMatch(difficulty)}
           />
@@ -532,6 +586,9 @@ export function App() {
                   question={currentQuestion}
                   selectedOptionIndex={selectedOption}
                   turnPhase={turnPhase}
+                  timeLeft={timeLeft}
+                  timerSeconds={timerSeconds}
+                  isTimedOut={isTimedOut}
                   onSelectAnswer={handleSelectAnswer}
                   onNextTurnAfterWrong={() => {
                     playClick();

@@ -1,6 +1,6 @@
 import React from 'react';
-import { ArrowRight, CheckCircle2, Sparkles, XCircle } from 'lucide-react';
-import { Player, ScienceQuestion, TurnPhase } from '../types/game';
+import { ArrowRight, CheckCircle2, Clock, Sparkles, XCircle } from 'lucide-react';
+import { Player, ScienceQuestion, TimerSeconds, TurnPhase } from '../types/game';
 import { CartoonCharacter } from './CartoonCharacter';
 
 interface QuestionCardProps {
@@ -8,6 +8,9 @@ interface QuestionCardProps {
   question: ScienceQuestion;
   selectedOptionIndex: number | null;
   turnPhase: TurnPhase;
+  timeLeft: number;
+  timerSeconds: TimerSeconds;
+  isTimedOut: boolean;
   onSelectAnswer: (optionIndex: number) => void;
   onNextTurnAfterWrong: () => void;
 }
@@ -19,12 +22,19 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
   question,
   selectedOptionIndex,
   turnPhase,
+  timeLeft,
+  timerSeconds,
+  isTimedOut,
   onSelectAnswer,
   onNextTurnAfterWrong,
 }) => {
   const isAnswered = turnPhase !== 'answering';
   const isCorrect =
     selectedOptionIndex !== null && selectedOptionIndex === question.correctIndex;
+
+  const timerPct = Math.max(0, Math.min(100, (timeLeft / timerSeconds) * 100));
+  const isUrgent = !isAnswered && timeLeft <= 5;
+  const isWarning = !isAnswered && timeLeft > 5 && timeLeft <= 10;
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
@@ -64,6 +74,57 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
             Grade {question.grade}
           </div>
           <div className="text-xs text-slate-500">{question.topic}</div>
+        </div>
+      </div>
+
+      {/* Countdown Timer Bar */}
+      <div className="mt-3.5">
+        <div className="flex items-center justify-between text-xs font-bold mb-1.5">
+          <span
+            className={`inline-flex items-center gap-1.5 ${
+              isTimedOut
+                ? 'text-rose-700'
+                : isUrgent
+                ? 'text-rose-600'
+                : isWarning
+                ? 'text-amber-700'
+                : 'text-slate-600'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5" />
+            <span>
+              {isTimedOut
+                ? "Time's Up!"
+                : isAnswered
+                ? 'Answered'
+                : isUrgent
+                ? 'Hurry!'
+                : 'Answer Timer'}
+            </span>
+          </span>
+          <span
+            className={`font-mono tabular-nums ${
+              isTimedOut || isUrgent
+                ? 'text-rose-700 font-extrabold'
+                : isWarning
+                ? 'text-amber-700 font-extrabold'
+                : 'text-slate-700'
+            }`}
+          >
+            {timeLeft}s / {timerSeconds}s
+          </span>
+        </div>
+        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            style={{ width: `${timerPct}%` }}
+            className={`h-full rounded-full transition-all duration-300 ${
+              isTimedOut || isUrgent
+                ? 'bg-rose-500'
+                : isWarning
+                ? 'bg-amber-500'
+                : 'bg-sky-500'
+            }`}
+          />
         </div>
       </div>
 
@@ -146,7 +207,7 @@ export const QuestionCard: React.FC<QuestionCardProps> = ({
               <>
                 <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
                 <span>
-                  Not quite! The correct answer is{' '}
+                  {isTimedOut ? "Time's up!" : 'Not quite!'} The correct answer is{' '}
                   {OPTION_LETTERS[question.correctIndex]}:{' '}
                   {question.options[question.correctIndex]}.
                 </span>

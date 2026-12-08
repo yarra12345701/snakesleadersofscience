@@ -49,6 +49,7 @@ export interface Player {
 
 export type GradeLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export type DifficultySetting = GradeLevel | 'random';
+export type TimerSeconds = 10 | 15 | 20 | 25 | 30 | 35;
 
 export type ScienceTopic =
   | 'Human body'
